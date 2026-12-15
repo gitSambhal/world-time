@@ -1,0 +1,5 @@
+.DS_Store
+WorldTime.app/
+dist/
+*.zip
+.build/

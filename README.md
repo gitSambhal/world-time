@@ -18,6 +18,14 @@ A small Mac menu bar app for checking the time in other timezones. Set one main 
 
 ## Install
 
+With Homebrew (no extra steps):
+
+```bash
+brew install --cask gitSambhal/tap/world-time
+```
+
+Or download the zip from the releases page:
+
 1. Download `WorldTime-<version>.zip` from the [latest release](../../releases/latest).
 2. Unzip it and move `WorldTime.app` to `/Applications` or `~/Applications`.
 3. Open the app. If macOS blocks it, see the next section.

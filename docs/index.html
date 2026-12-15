@@ -93,6 +93,9 @@
   .feat p { margin: 0; color: var(--muted); font-size: 15px; }
   .feat .e { font-size: 26px; }
 
+  .brew { display: flex; align-items: center; gap: 12px; max-width: 640px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px 12px 18px; }
+  .brew code { flex: 1; background: none; padding: 0; font-size: .95em; }
+  .brew button { cursor: pointer; border: 0; border-radius: 10px; padding: 8px 14px; font: inherit; font-weight: 600; background: var(--accent); color: #0b0a1e; }
   .steps { counter-reset: s; display: grid; gap: 14px; padding: 0; list-style: none; max-width: 640px; }
   .steps li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px 16px 62px; position: relative; }
   .steps li::before { content: counter(s); position: absolute; left: 18px; top: 14px; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #0b0a1e; font-weight: 700; display: grid; place-items: center; }
@@ -160,7 +163,12 @@
 
   <section id="install">
     <h2>Install</h2>
-    <p class="sec-lead">The app is not notarized by Apple, so macOS shows a warning the first time.</p>
+    <p class="sec-lead">Use Homebrew for the fastest install. It needs no extra steps.</p>
+    <div class="brew">
+      <code id="brewCmd">brew install --cask gitSambhal/tap/world-time</code>
+      <button id="copyBrew" type="button">Copy</button>
+    </div>
+    <p class="sec-lead" style="margin-top:28px">Or install by hand. The app is not notarized by Apple, so macOS shows a warning the first time.</p>
     <ol class="steps">
       <li>Download the zip file from the <a id="releaseLink" href="#">latest release</a> and unzip it.</li>
       <li>Move <code>WorldTime.app</code> to your Applications folder, then open it once. macOS blocks it.</li>
@@ -186,6 +194,15 @@
     document.getElementById("repoLink").href = base;
     document.getElementById("sourceLink").href = base;
   })();
+</script>
+<script>
+document.getElementById('copyBrew').addEventListener('click', function () {
+  var b = this;
+  navigator.clipboard.writeText(document.getElementById('brewCmd').textContent).then(function () {
+    b.textContent = 'Copied';
+    setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+  });
+});
 </script>
 </body>
 </html>

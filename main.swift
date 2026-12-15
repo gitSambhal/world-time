@@ -81,15 +81,21 @@ final class Store: ObservableObject {
         c.hour = p / 60; c.minute = p % 60; c.second = 0
         return cal.date(from: c) ?? now
     }
-    var iconCache: (Int, NSImage)?
+    var iconCache: (String, NSImage)?
     @MainActor func menuIcon() -> NSImage {
         let d = instant, key = Int(d.timeIntervalSince1970 / 60)
-        if let c = iconCache, c.0 == key { return c.1 }
-        let r = ImageRenderer(content: AppClockIcon(h: fracHour(mainTZ, d), label: nil, zone: "")); r.scale = 0.45
+        let text = showInBar ? menuTitle : ""
+        let dark = UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark"
+        let sig = "\(key)|\(text)|\(dark)|\(mainID)"
+        if let c = iconCache, c.0 == sig { return c.1 }
+        let view = HStack(spacing: 4) {
+            AppClockIcon(h: fracHour(mainTZ, d), label: nil, zone: "").frame(width: 128, height: 128).scaleEffect(22.0 / 128.0).frame(width: 22, height: 22)
+            if !text.isEmpty { Text(text).font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundColor(dark ? .white : .black).fixedSize() }
+        }
+        let r = ImageRenderer(content: view); r.scale = 2
         let img = r.nsImage ?? NSImage(systemSymbolName: "clock", accessibilityDescription: nil)!
-        img.size = NSSize(width: 22, height: 22)
         img.isTemplate = false
-        iconCache = (key, img)
+        iconCache = (sig, img)
         return img
     }
     func nudge(_ delta: Int) { planned = min(max(sliderMinutes + delta, 0), 1425) }
@@ -667,7 +673,6 @@ func widgetIsOpen() -> Bool {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var dockHost: NSHostingView<AppClockIcon>?
     var dockSub: AnyCancellable?
-
     func dockView(_ d: Date) -> AppClockIcon {
         let st = Store.shared, tz = st.mainTZ
         return AppClockIcon(h: fracHour(tz, d), label: st.time(d, tz) as String?, zone: cityFor(st.mainID).short)
@@ -743,10 +748,7 @@ struct WorldTimeApp: App {
     @ObservedObject var s = Store.shared
     var body: some Scene {
         MenuBarExtra { PopoverView() } label: {
-            HStack(spacing: 4) {
-                Image(nsImage: s.menuIcon())
-                if s.showInBar { Text(s.menuTitle) }
-            }
+            Image(nsImage: s.menuIcon())
         }
             .menuBarExtraStyle(.window)
     }

@@ -8,20 +8,39 @@
 <meta property="og:title" content="World Time for Mac">
 <meta property="og:description" content="A tiny Mac menu bar clock for checking the time in other timezones.">
 <link rel="icon" href="icon.png">
+<script>
+  // Set the theme before the page paints, so it does not flash.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
 <style>
   :root {
     color-scheme: dark;
     --bg: #0b0a1e; --text: #eef0f7; --muted: #9aa0b8; --line: rgba(255,255,255,.1);
     --accent: #7c8cff; --card: rgba(255,255,255,.05);
+    --panel: rgba(24,24,40,.85); --chip: rgba(255,255,255,.09);
+    --glow1: rgba(124,140,255,.28); --glow2: rgba(255,140,90,.16); --shadow: rgba(0,0,0,.55);
   }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f6f7fb; --text: #14162b; --muted: #5b6078; --line: rgba(20,22,43,.12);
+    --accent: #5663e8; --card: rgba(255,255,255,.75);
+    --panel: rgba(255,255,255,.9); --chip: rgba(20,22,43,.08);
+    --glow1: rgba(124,140,255,.25); --glow2: rgba(255,160,110,.2); --shadow: rgba(40,44,90,.25);
+  }
+  :root[data-theme="light"] .brew button, :root[data-theme="light"] .steps li::before { color: #fff; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
-    background-image: radial-gradient(900px 500px at 80% -10%, rgba(124,140,255,.28), transparent 60%),
-                      radial-gradient(700px 500px at 0% 10%, rgba(255,140,90,.16), transparent 60%);
+    background-image: radial-gradient(900px 500px at 80% -10%, var(--glow1), transparent 60%),
+                      radial-gradient(700px 500px at 0% 10%, var(--glow2), transparent 60%);
     background-repeat: no-repeat;
   }
   a { color: inherit; }
@@ -31,6 +50,9 @@
   nav img { width: 30px; height: 30px; }
   nav a.link { color: var(--muted); text-decoration: none; font-size: 15px; }
   nav a.link:hover { color: var(--text); }
+  nav .right { display: flex; align-items: center; gap: 18px; }
+  #themeToggle { cursor: pointer; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 17px; line-height: 1; }
+  #themeToggle:hover { transform: translateY(-1px); }
 
   .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; padding: 40px 0 70px; }
   h1 { font-size: clamp(38px, 6vw, 64px); line-height: 1.04; letter-spacing: -0.035em; margin: 0 0 18px; }
@@ -49,8 +71,8 @@
   .mock { perspective: 900px; }
   .panel {
     width: 100%; max-width: 360px; margin: 0 auto; padding: 14px; border-radius: 22px;
-    background: rgba(24,24,40,.85); border: 1px solid var(--line);
-    box-shadow: 0 40px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.03);
+    background: var(--panel); border: 1px solid var(--line);
+    box-shadow: 0 40px 80px var(--shadow), 0 0 0 1px rgba(255,255,255,.03);
     transform: rotateY(-8deg) rotateX(4deg); transition: transform .3s;
   }
   .panel:hover { transform: rotateY(0) rotateX(0); }
@@ -99,8 +121,8 @@
   .steps { counter-reset: s; display: grid; gap: 14px; padding: 0; list-style: none; max-width: 640px; }
   .steps li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px 16px 62px; position: relative; }
   .steps li::before { content: counter(s); position: absolute; left: 18px; top: 14px; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #0b0a1e; font-weight: 700; display: grid; place-items: center; }
-  code { background: rgba(255,255,255,.09); padding: 2px 7px; border-radius: 6px; font-size: .88em; word-break: break-all; }
-  kbd { background: rgba(255,255,255,.1); border: 1px solid var(--line); border-bottom-width: 2px; padding: 1px 7px; border-radius: 6px; font: inherit; font-size: .85em; }
+  code { background: var(--chip); padding: 2px 7px; border-radius: 6px; font-size: .88em; word-break: break-all; }
+  kbd { background: var(--chip); border: 1px solid var(--line); border-bottom-width: 2px; padding: 1px 7px; border-radius: 6px; font: inherit; font-size: .85em; }
 
   footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 28px 0 50px; color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 
@@ -115,7 +137,10 @@
 <div class="wrap">
   <nav>
     <a class="brand" href="#"><img src="icon.png" alt=""> World Time</a>
-    <a class="link" id="repoLink" href="#">GitHub</a>
+    <div class="right">
+      <a class="link" id="repoLink" href="#">GitHub</a>
+      <button id="themeToggle" type="button" aria-label="Switch to light mode" title="Toggle light and dark mode">☀</button>
+    </div>
   </nav>
 
   <header class="hero">
@@ -196,6 +221,21 @@
   })();
 </script>
 <script>
+(function () {
+  var root = document.documentElement, btn = document.getElementById('themeToggle');
+  function paint() {
+    var light = root.getAttribute('data-theme') === 'light';
+    btn.textContent = light ? '☾' : '☀';
+    btn.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
 document.getElementById('copyBrew').addEventListener('click', function () {
   var b = this;
   navigator.clipboard.writeText(document.getElementById('brewCmd').textContent).then(function () {

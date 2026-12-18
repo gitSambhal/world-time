@@ -13,6 +13,7 @@ struct City: Identifiable, Hashable {
 }
 
 let appAuthor = "Suhail Akhtar"
+let appName = "Suhail Akhtar's World Time"
 let appSite = URL(string: "https://github.com/gitSambhal/world-time")!
 
 let allCities: [City] = [
@@ -673,8 +674,8 @@ struct PopoverView: View {
             }
             Button { NSWorkspace.shared.open(appSite) } label: {
                 HStack(spacing: 4) {
-                    Text("World Time by").foregroundStyle(.secondary)
-                    Text(appAuthor).fontWeight(.semibold)
+                    Text("Suhail Akhtar's").fontWeight(.semibold)
+                    Text("World Time").foregroundStyle(.secondary)
                 }
                 .font(.system(size: 10)).frame(maxWidth: .infinity)
             }
@@ -685,13 +686,13 @@ struct PopoverView: View {
 
 func showAbout() {
     let credits = NSMutableAttributedString(
-        string: "A small menu bar clock for other timezones.\nMade by \(appAuthor).\n",
+        string: "A small menu bar clock for other timezones.\n",
         attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor])
     credits.append(NSAttributedString(string: "github.com/gitSambhal/world-time",
         attributes: [.font: NSFont.systemFont(ofSize: 11), .link: appSite]))
     NSApp.activate(ignoringOtherApps: true)
     NSApp.orderFrontStandardAboutPanel(options: [
-        .applicationName: "World Time",
+        .applicationName: appName,
         .credits: credits,
         NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© 2026 \(appAuthor). MIT License."
     ])
@@ -797,7 +798,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             add([s.time(d, tz), cityFor(id).name, s.diff(tz, d) + (dd != 0 ? (dd > 0 ? " · +1 day" : " · -1 day") : "")])
         }
         m.addItem(.separator())
-        let about = NSMenuItem(title: "About World Time", action: #selector(about), keyEquivalent: "")
+        let about = NSMenuItem(title: "About " + appName, action: #selector(about), keyEquivalent: "")
         about.target = self
         m.addItem(about)
         return m

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>World Time for Mac</title>
+<title>Suhail Akhtar's World Time for Mac</title>
 <meta name="description" content="A tiny Mac menu bar clock. Set one main timezone, drag a slider, and see every city at once.">
-<meta property="og:title" content="World Time for Mac">
+<meta property="og:title" content="Suhail Akhtar's World Time for Mac">
 <meta property="og:description" content="A tiny Mac menu bar clock for checking the time in other timezones.">
 <link rel="icon" href="icon.png">
 <script>
@@ -57,6 +57,8 @@
   .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; padding: 40px 0 70px; }
   h1 { font-size: clamp(38px, 6vw, 64px); line-height: 1.04; letter-spacing: -0.035em; margin: 0 0 18px; }
   h1 span { background: linear-gradient(90deg, #ffb27a, #ff6f91 45%, #8e8cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .by { color: var(--muted); font-size: 15px; font-weight: 600; letter-spacing: .02em; margin: 0 0 14px; }
+  .by a { color: var(--accent); text-decoration: none; }
   .lead { color: var(--muted); font-size: 20px; max-width: 30em; margin: 0 0 28px; }
   .cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
   .btn {
@@ -136,7 +138,7 @@
 <body>
 <div class="wrap">
   <nav>
-    <a class="brand" href="#"><img src="icon.png" alt=""> World Time</a>
+    <a class="brand" href="#"><img src="icon.png" alt=""> Suhail Akhtar's World Time</a>
     <div class="right">
       <a class="link" id="repoLink" href="#">GitHub</a>
       <button id="themeToggle" type="button" aria-label="Switch to light mode" title="Toggle light and dark mode">☀</button>
@@ -145,6 +147,7 @@
 
   <header class="hero">
     <div>
+      <p class="by">A Mac app by <a href="https://github.com/gitSambhal">Suhail Akhtar</a></p>
       <h1>Every timezone, <span>one click away.</span></h1>
       <p class="lead">A tiny Mac menu bar app. Set your main timezone, drag the slider, and see the time in every city at once. Day and night skies show who is awake.</p>
       <div class="cta">
@@ -203,7 +206,7 @@
   </section>
 
   <footer>
-    <span>Made by <a href="https://github.com/gitSambhal">Suhail Akhtar</a>. Free software under the MIT license.</span>
+    <span>© 2026 <a href="https://github.com/gitSambhal">Suhail Akhtar</a>. Suhail Akhtar's World Time is free software under the MIT license.</span>
     <a id="sourceLink" href="#">Source code</a>
   </footer>
 </div>

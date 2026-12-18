@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- Rename the app display name to Suhail Akhtar's World Time.
+- Add the author brand to the landing page.
+
 ## 1.1.0
 
 - Add the author credit in the widget footer and an About panel.

@@ -1,4 +1,4 @@
-# World Time
+# Suhail Akhtar's World Time
 
 By [Suhail Akhtar](https://github.com/gitSambhal).
 

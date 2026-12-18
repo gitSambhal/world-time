@@ -23,7 +23,7 @@ cat > "$APP/Contents/Info.plist" <<PL
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>WorldTime</string>
-<key>CFBundleDisplayName</key><string>World Time</string>
+<key>CFBundleDisplayName</key><string>Suhail Akhtar's World Time</string>
 <key>CFBundleIdentifier</key><string>local.personal.worldtime</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleExecutable</key><string>WorldTime</string>

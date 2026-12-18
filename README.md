@@ -1,5 +1,7 @@
 # World Time
 
+By [Suhail Akhtar](https://github.com/gitSambhal).
+
 A small Mac menu bar app for checking the time in other timezones. Set one main timezone, drag a slider, and see the converted time in every city.
 
 <p align="center"><img src="docs/icon.png" width="128" alt="World Time icon"></p>
@@ -91,6 +93,10 @@ gh release create v$(cat VERSION) dist/*.zip dist/*.sha256 --title "World Time v
 ## GitHub Pages
 
 The landing page is in `docs/`. In the repository settings, open **Pages**, set the source to **Deploy from a branch**, choose `main` and the `/docs` folder.
+
+## Credits
+
+Made by Suhail Akhtar. Click **About** in the widget, or the Dock menu, to see the credit panel.
 
 ## License
 

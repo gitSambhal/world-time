@@ -3,7 +3,17 @@ import AppKit
 import Carbon.HIToolbox
 import Combine
 
-struct City: Identifiable, Hashable { let id: String; let name: String; let short: String }
+struct City: Identifiable, Hashable {
+    let id: String, name: String, short: String
+    let key: String   // lowercase text for search, built once
+    init(id: String, name: String, short: String) {
+        self.id = id; self.name = name; self.short = short
+        key = (name + "|" + short + "|" + id.replacingOccurrences(of: "_", with: " ")).lowercased()
+    }
+}
+
+let appAuthor = "Suhail Akhtar"
+let appSite = URL(string: "https://github.com/gitSambhal/world-time")!
 
 let allCities: [City] = [
     ("Asia/Kolkata","India","IST"),("Asia/Singapore","Singapore","SGT"),("Asia/Jakarta","Jakarta","WIB"),
@@ -19,14 +29,49 @@ let allCities: [City] = [
     ("America/Sao_Paulo","São Paulo","BRT"),("UTC","UTC","UTC")
 ].map { City(id: $0.0, name: $0.1, short: $0.2) }
 
+let cityByID: [String: City] = Dictionary(uniqueKeysWithValues: allCities.map { ($0.id, $0) })
+
 func cityFor(_ id: String) -> City {
-    if let c = allCities.first(where: { $0.id == id }) { return c }
+    if let c = cityByID[id] { return c }
     let name = (id.split(separator: "/").last.map(String.init) ?? id).replacingOccurrences(of: "_", with: " ")
     return City(id: id, name: name, short: TimeZone(identifier: id)?.abbreviation() ?? "")
 }
+
+/// Built on first use, so the app start does not pay for it.
 let pickableCities: [City] = allCities + TimeZone.knownTimeZoneIdentifiers
-    .filter { id in !allCities.contains { $0.id == id } && id.contains("/") && !id.hasPrefix("Etc/") }
+    .filter { id in cityByID[id] == nil && id.contains("/") && !id.hasPrefix("Etc/") }
     .map { cityFor($0) }.sorted { $0.name < $1.name }
+
+/// One Calendar and one TimeZone per zone id. Both are costly to create.
+enum Zones {
+    private static var cals: [String: Calendar] = [:]
+    private static var zones: [String: TimeZone] = [:]
+    static func tz(_ id: String) -> TimeZone {
+        if let z = zones[id] { return z }
+        let z = TimeZone(identifier: id) ?? .current
+        zones[id] = z
+        return z
+    }
+    static func cal(_ tz: TimeZone) -> Calendar {
+        if let c = cals[tz.identifier] { return c }
+        var c = Calendar(identifier: .gregorian); c.timeZone = tz
+        cals[tz.identifier] = c
+        return c
+    }
+    static let utc: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }()
+}
+
+/// One DateFormatter per zone and pattern.
+enum Formats {
+    private static var cache: [String: DateFormatter] = [:]
+    static func get(_ tz: TimeZone, _ pattern: String) -> DateFormatter {
+        let k = tz.identifier + "|" + pattern
+        if let f = cache[k] { return f }
+        let f = DateFormatter(); f.timeZone = tz; f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = pattern
+        cache[k] = f
+        return f
+    }
+}
 
 func applyAppearance(_ mode: String) {
     NSApplication.shared.appearance = mode == "light" ? NSAppearance(named: .aqua) : mode == "dark" ? NSAppearance(named: .darkAqua) : nil
@@ -68,12 +113,13 @@ final class Store: ObservableObject {
         minuteTimer?.invalidate()
         let next = Date(timeIntervalSince1970: (floor(Date().timeIntervalSince1970 / 60) + 1) * 60 + 0.05)
         let t = Timer(fire: next, interval: 60, repeats: true) { [weak self] _ in self?.tick() }
+        t.tolerance = 1
         RunLoop.main.add(t, forMode: .common)
         minuteTimer = t
     }
 
-    var mainTZ: TimeZone { TimeZone(identifier: mainID) ?? .current }
-    var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = mainTZ; return c }
+    var mainTZ: TimeZone { Zones.tz(mainID) }
+    var cal: Calendar { Zones.cal(mainTZ) }
 
     var instant: Date {
         guard let p = planned else { return now }
@@ -106,9 +152,7 @@ final class Store: ObservableObject {
     }
 
     func time(_ date: Date, _ tz: TimeZone) -> String {
-        let f = DateFormatter(); f.timeZone = tz; f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = h12 ? "h:mm a" : "HH:mm"
-        return f.string(from: date)
+        Formats.get(tz, h12 ? "h:mm a" : "HH:mm").string(from: date)
     }
     func diff(_ tz: TimeZone, _ date: Date) -> String {
         let m = (tz.secondsFromGMT(for: date) - mainTZ.secondsFromGMT(for: date)) / 60
@@ -131,18 +175,13 @@ final class Store: ObservableObject {
         return m > 0 ? "in " + t : t + " ago"
     }
     func dayDelta(_ tz: TimeZone, _ date: Date) -> Int {
-        var c2 = Calendar(identifier: .gregorian); c2.timeZone = tz
-        let a = cal.startOfDay(for: date), b = c2.startOfDay(for: date)
         let da = cal.dateComponents([.year, .month, .day], from: date)
-        let db = c2.dateComponents([.year, .month, .day], from: date)
-        _ = (a, b)
-        var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
-        let x = utc.date(from: da)!, y = utc.date(from: db)!
-        return utc.dateComponents([.day], from: x, to: y).day ?? 0
+        let db = Zones.cal(tz).dateComponents([.year, .month, .day], from: date)
+        guard let x = Zones.utc.date(from: da), let y = Zones.utc.date(from: db) else { return 0 }
+        return Zones.utc.dateComponents([.day], from: x, to: y).day ?? 0
     }
     func hour(_ tz: TimeZone, _ date: Date) -> Int {
-        var c = Calendar(identifier: .gregorian); c.timeZone = tz
-        return c.component(.hour, from: date)
+        Zones.cal(tz).component(.hour, from: date)
     }
     var menuTitle: String {
         let d = instant
@@ -183,8 +222,7 @@ func nightFactor(_ h: Double) -> Double {
     return (h - 18.5) / 2.5
 }
 func fracHour(_ tz: TimeZone, _ date: Date) -> Double {
-    var c = Calendar(identifier: .gregorian); c.timeZone = tz
-    let p = c.dateComponents([.hour, .minute], from: date)
+    let p = Zones.cal(tz).dateComponents([.hour, .minute], from: date)
     return Double(p.hour ?? 0) + Double(p.minute ?? 0) / 60
 }
 
@@ -271,12 +309,12 @@ struct SkyCard<C: View>: View {
 
 struct DayStrip: View {
     @ObservedObject var s: Store
+    static let stops: [Gradient.Stop] = (0...48).map { i in .init(color: sky(Double(i) / 2)[0], location: Double(i) / 48) }
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, f = Double(s.sliderMinutes) / 1440
             ZStack(alignment: .leading) {
-                Capsule().fill(LinearGradient(stops: (0...48).map { i in
-                    .init(color: sky(Double(i) / 2)[0], location: Double(i) / 48) }, startPoint: .leading, endPoint: .trailing))
+                Capsule().fill(LinearGradient(stops: DayStrip.stops, startPoint: .leading, endPoint: .trailing))
                     .frame(height: 12)
                     .overlay(Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 1))
                 Circle().fill(.white).frame(width: 22, height: 22)
@@ -300,7 +338,7 @@ struct CityCard: View {
     let id: String
     @State private var hover = false
     var body: some View {
-        let tz = TimeZone(identifier: id) ?? .current
+        let tz = Zones.tz(id)
         let d = s.instant, c = cityFor(id), h = fracHour(tz, d), hr = s.hour(tz, d), dd = s.dayDelta(tz, d)
         let work = hr >= 9 && hr < 18
         SkyCard(h: h, height: 88, width: 151) {
@@ -487,9 +525,7 @@ struct PickerView: View {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         let base = pickableCities.filter { mode == .main ? true : (!s.targetIDs.contains($0.id) && $0.id != s.mainID) }
         if q.isEmpty { return Array(base.prefix(60)) }
-        return base.filter { c in
-            c.name.lowercased().contains(q) || c.short.lowercased().contains(q) || c.id.lowercased().replacingOccurrences(of: "_", with: " ").contains(q)
-        }
+        return base.filter { $0.key.contains(q) }
     }
     func offsetText(_ c: City) -> String {
         let m = (TimeZone(identifier: c.id)?.secondsFromGMT(for: Date()) ?? 0) / 60
@@ -571,7 +607,7 @@ struct PopoverView: View {
     }
     var mainBody: some View {
         let d = s.instant, main = cityFor(s.mainID), mh = fracHour(s.mainTZ, d)
-        let df: DateFormatter = { let f = DateFormatter(); f.timeZone = s.mainTZ; f.dateFormat = "EEE, d MMM"; return f }()
+        let df = Formats.get(s.mainTZ, "EEE, d MMM")
         return VStack(alignment: .leading, spacing: 14) {
             SkyCard(h: mh, height: 108) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -632,10 +668,33 @@ struct PopoverView: View {
             HStack {
                 Text("← → time · ⇧ hour · ⌃⌥T open").font(.system(size: 10)).foregroundStyle(.secondary)
                 Spacer()
+                Button("About") { showAbout() }.buttonStyle(.plain).foregroundStyle(.secondary).font(.system(size: 11))
                 Button("Quit") { NSApp.terminate(nil) }.buttonStyle(.plain).foregroundStyle(.secondary).font(.system(size: 11))
             }
+            Button { NSWorkspace.shared.open(appSite) } label: {
+                HStack(spacing: 4) {
+                    Text("World Time by").foregroundStyle(.secondary)
+                    Text(appAuthor).fontWeight(.semibold)
+                }
+                .font(.system(size: 10)).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.plain).help("Open the project page")
         }
     }
+}
+
+func showAbout() {
+    let credits = NSMutableAttributedString(
+        string: "A small menu bar clock for other timezones.\nMade by \(appAuthor).\n",
+        attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor])
+    credits.append(NSAttributedString(string: "github.com/gitSambhal/world-time",
+        attributes: [.font: NSFont.systemFont(ofSize: 11), .link: appSite]))
+    NSApp.activate(ignoringOtherApps: true)
+    NSApp.orderFrontStandardAboutPanel(options: [
+        .applicationName: "World Time",
+        .credits: credits,
+        NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© 2026 \(appAuthor). MIT License."
+    ])
 }
 
 func findStatusButton(_ v: NSView?) -> NSStatusBarButton? {
@@ -737,8 +796,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let dd = s.dayDelta(tz, d)
             add([s.time(d, tz), cityFor(id).name, s.diff(tz, d) + (dd != 0 ? (dd > 0 ? " · +1 day" : " · -1 day") : "")])
         }
+        m.addItem(.separator())
+        let about = NSMenuItem(title: "About World Time", action: #selector(about), keyEquivalent: "")
+        about.target = self
+        m.addItem(about)
         return m
     }
+    @objc func about() { showAbout() }
     @objc func noop() {}
 }
 
